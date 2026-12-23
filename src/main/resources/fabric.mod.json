@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "avalancha",
+  "version": "${version}",
+  "name": "Avalancha Navideña",
+  "description": "Evento: baja la montaña, despierta al Pingüino Dormilón y entra al refugio.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.ikorex.avalancha.AvalanchaMod"],
+    "client": ["com.ikorex.avalancha.Cliente"]
+  },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*" }
+}

@@ -1,0 +1,35 @@
+AVALANCHA NAVIDEÑA - Fabric 1.21.1 (requiere Fabric API, en servidor y en cada cliente)
+
+COMPILAR
+  Sube TODO este proyecto (incluida la carpeta .github) a un repositorio nuevo de GitHub.
+  Pestaña Actions -> "Compilar mod" -> descarga el artefacto "mod".
+  En tu PC, con Java 21:  gradlew build   (el .jar queda en build/libs)
+
+PREPARAR EL MAPA (con OP, parado donde quieras cada cosa)
+  /avalancha inicio            donde aparecen los jugadores (arriba)
+  /avalancha final             abajo de la pista; las bolas ruedan en línea recta hacia ahí
+  /avalancha bola agregar      cada punto desde donde salen bolas (ponlos arriba)
+  /avalancha pinguino          dentro de la cueva, mirando hacia donde debe mirar
+  /avalancha refugio 4         centro y radio de la entrada/interior del refugio
+  Peces: bloque "Pez congelado" (inventario creativo, Bloques funcionales). Pon varios
+  repartidos por las cuevas: cada jugador debe tomar 3 DISTINTOS.
+
+JUGAR
+  /avalancha iniciar | parar | reset
+  /avalancha cupo 100 | intervalo 3 | velocidad 0.45
+
+NOTAS
+  - Creativo y espectador no participan (sirve para el staff).
+  - "iniciar" borra el progreso anterior.
+  - La montaña, las cuevas y los obstáculos fijos los construyes tú con bloques.
+
+ANIMACIONES (v1.1.0)
+  Pingüino: respira, se balancea y suelta "Z"; al despertar salta, aletea y mueve la cabeza.
+  Bolas: crecen al salir, botan, se aplastan y revientan. Peces: flotan, giran y brillan.
+  Refugio con aro de luces, nieve cayendo y efectos al clasificar.
+
+v1.2.0: panel del staff con /avalancha menu, menú de ganadores nuevo y coreografía del pingüino al despertar.
+
+v1.3.0: eliminados congelados en hielo, leaderboard en pantalla al terminar, /avalancha terminar.
+
+v1.4.0: eliminación por fases (púas, hielo, bola gigante, estallido y alma).
