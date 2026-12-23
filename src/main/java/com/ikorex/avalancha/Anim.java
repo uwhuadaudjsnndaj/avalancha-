@@ -25,7 +25,7 @@ public final class Anim {
             float f = Math.max(0, (d - 8) / 22);
             a.salto = sin(f * 3.1416f) * 0.6f;
             a.giro = 360 * f * f * (3 - 2 * f);
-            a.alaIzq = a.alaDer = 30 + 35 * sin(d * 1.3f);
+            a.alaIzq = a.alaDer = 8 + (22 + 35 * sin(d * 1.3f)) * Math.min(1, (30 - d) / 8);
         } else if (d < 60) {                           // bostezo y estirón
             float f = sin((d - 30) / 30 * 3.1416f);
             a.alaIzq = a.alaDer = 8 + 110 * f;
@@ -34,16 +34,17 @@ public final class Anim {
             a.cabeceo = 22 * f;
         } else if (d < 100) {                          // baile
             float p = (d - 60) * 0.47f;
-            a.balanceo = sin(p) * 14;
-            a.pataIzq = Math.max(0, sin(p)) * 0.12f;
-            a.pataDer = Math.max(0, -sin(p)) * 0.12f;
-            a.salto = Math.abs(sin(p)) * 0.08f;
-            a.cabeza = -sin(p) * 12;
-            a.alaIzq = 35 + 30 * sin(p);
-            a.alaDer = 35 - 30 * sin(p);
+            float e = Math.min(1, Math.min((d - 60) / 6, (100 - d) / 6)); // entra y sale sin tirones
+            a.balanceo = e * sin(p) * 14;
+            a.pataIzq = e * Math.max(0, sin(p)) * 0.12f;
+            a.pataDer = e * Math.max(0, -sin(p)) * 0.12f;
+            a.salto = e * Math.abs(sin(p)) * 0.08f;
+            a.cabeza = -e * sin(p) * 12;
+            a.alaIzq = 8 + e * (27 + 30 * sin(p));
+            a.alaDer = 8 + e * (27 - 30 * sin(p));
         } else {                                       // saluda
             float entra = Math.min(1, (d - 100) / 8);
-            a.alaDer = entra * (125 + 25 * sin(d * 0.8f));
+            a.alaDer = 8 + entra * (117 + 25 * sin(d * 0.8f));
             a.alaIzq = 8;
             a.cabeza = entra * 10;
             a.balanceo = entra * -4;

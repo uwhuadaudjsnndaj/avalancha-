@@ -55,6 +55,9 @@ public class Juego {
         public Set<String> eliminados = new HashSet<>();  // en espectador hasta la próxima ronda
         public Set<String> dentro = new HashSet<>();      // ya enviados al inicio
         public Set<String> despertaron = new HashSet<>();
+        public LinkedHashSet<String> caidos = new LinkedHashSet<>(); // eliminados en esta ronda
+        public Map<String, String> nombres = new HashMap<>();
+        public List<Punto> puntosPez = new ArrayList<>(); // donde hay peces puestos
         public LinkedHashMap<String, String> clasificados = new LinkedHashMap<>(); // uuid -> nombre
     }
 
@@ -67,6 +70,7 @@ public class Juego {
 
     public static final int TICKS_IMPACTO = 45, TICKS_ESCENA = 80;
     private static final Map<UUID, Integer> congelados = new HashMap<>();
+    private static final Set<UUID> revivir = new HashSet<>(); // ven la animacion y vuelven a la cima
     private static int tablaEn;
 
     public static void cargar(MinecraftServer server) {
@@ -95,7 +99,8 @@ public class Juego {
 
     public static boolean participa(ServerPlayer p) {
         return datos.activo && cuenta == 0 && !p.isCreative() && !p.isSpectator()
-                && !datos.clasificados.containsKey(p.getStringUUID());
+                && !datos.clasificados.containsKey(p.getStringUUID())
+                && !datos.caidos.contains(p.getStringUUID()) && !congelados.containsKey(p.getUUID());
     }
 
     static ServerLevel nivel(MinecraftServer s, Punto p) {
@@ -106,7 +111,10 @@ public class Juego {
     /** Devuelve a aventura a los eliminados que estén conectados. */
     public static void restaurar(MinecraftServer server) {
         congelados.clear();
+        revivir.clear();
         tablaEn = 0;
+        datos.eliminados.addAll(datos.caidos);
+        datos.caidos.clear();
         for (ServerPlayer p : server.getPlayerList().getPlayers())
             if (datos.eliminados.remove(p.getStringUUID())) {
                 p.setTicksFrozen(0);
@@ -119,9 +127,11 @@ public class Juego {
         reiniciar();
         datos.activo = true;
         cuenta = 200;
+        Bolas.reiniciar();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isCreative() || p.isSpectator()) continue;
             alInicio(server, p);
+            enviar(p, Red.TUTORIAL, List.of());
         }
         guardar();
     }
@@ -136,6 +146,7 @@ public class Juego {
         p.setDeltaMovement(Vec3.ZERO);
         p.resetFallDistance();
         datos.dentro.add(p.getStringUUID());
+        datos.nombres.put(p.getStringUUID(), p.getGameProfile().getName());
     }
 
     public static boolean protegido(ServerPlayer p) {
@@ -166,14 +177,19 @@ public class Juego {
     public static void tick(MinecraftServer server) {
         animarEliminados(server);
         if (tablaEn > 0 && --tablaEn == 0) mostrarTabla(server);
-        if (!datos.activo) return;
+        if (reloj % 10 == 0) guiaStaff(server);
         reloj++;
+        if (!datos.activo) return;
         List<ServerPlayer> todos = server.getPlayerList().getPlayers();
         for (ServerPlayer p : todos) // eliminados de una ronda anterior que vuelven
             if (datos.eliminados.remove(p.getStringUUID())) p.setGameMode(GameType.ADVENTURE);
 
         // los que entran tarde van al inicio; el que cae muy abajo de la pista, también
         for (ServerPlayer p : todos) {
+            if (datos.caidos.contains(p.getStringUUID())) { // si reconecta, sigue eliminado
+                if (!p.isSpectator() && !congelados.containsKey(p.getUUID())) p.setGameMode(GameType.SPECTATOR);
+                continue;
+            }
             if (p.isCreative() || p.isSpectator() || datos.clasificados.containsKey(p.getStringUUID())) continue;
             if (!datos.dentro.contains(p.getStringUUID()) || p.getY() < Math.min(datos.fin.y, datos.refugio.y) - 30)
                 alInicio(server, p);
@@ -199,25 +215,53 @@ public class Juego {
             return;
         }
 
-        if (reloj % datos.intervalo == 0) lanzarBolas(server);
+        Bolas.tick(server);
 
         ambiente(server, todos);
         for (ServerPlayer p : todos) revisarRefugio(p);
         if (!datos.activo) return;
 
-        if (reloj % 10 == 0) {
-            int n = datos.clasificados.size();
-            BARRA.setName(Component.literal("§b§lAvalancha Navideña §8» §fClasificados §a" + n + "§7/" + datos.cupo));
-            BARRA.setProgress(Math.min(1f, n / (float) datos.cupo));
+        if (reloj % 10 == 0)
             for (ServerPlayer p : todos) {
-                BARRA.addPlayer(p);
-                if (!participa(p)) continue;
                 String id = p.getStringUUID();
-                String texto = datos.despertaron.contains(id) ? "§a¡Pingüino despierto! Entra al refugio"
-                        : "§e🐟 Peces: §f" + pecesDe(id) + "§7/3";
-                p.displayClientMessage(Component.literal(texto), true);
+                int[] pez = guiaPeces(p);
+                enviar(p, Red.HUD, List.of(Math.min(3, pecesDe(id)), datos.despertaron.contains(id) ? 1 : 0,
+                        datos.clasificados.size(), datos.cupo, datos.caidos.size(), pez[0], pez[1]));
             }
+    }
+
+    static void enviar(ServerPlayer p, int tipo, List<Integer> numeros) {
+        if (ServerPlayNetworking.canSend(p, Red.Estado.TYPE)) ServerPlayNetworking.send(p, new Red.Estado(tipo, numeros));
+    }
+
+    /** Una bola aplasto a p: cae eliminado mientras sobren jugadores; si no, vuelve arriba. */
+    static void golpe(ServerPlayer p) {
+        ServerLevel l = p.serverLevel();
+        l.sendParticles(ParticleTypes.ITEM_SNOWBALL, p.getX(), p.getY() + 1, p.getZ(), 80, 0.8, 0.8, 0.8, 0.3);
+        sonido(p, SoundEvents.PLAYER_HURT_FREEZE, 0.7f);
+        p.invulnerableTime = 60;
+        if (datos.caidos.size() < datos.dentro.size() - datos.cupo) {
+            datos.caidos.add(p.getStringUUID());
+            congelar(p);
+            titulo(p, "§c§l¡APLASTADO!", "§7Quedas eliminado");
+            for (ServerPlayer otro : p.server.getPlayerList().getPlayers())
+                otro.sendSystemMessage(Component.literal("§c☠ " + p.getGameProfile().getName() + " §7fue aplastado"));
+        } else {
+            revivir.add(p.getUUID());
+            congelar(p);
+            titulo(p, "§c§l¡APLASTADO!", "§7Volverás a la cima...");
         }
+        guardar();
+    }
+
+    private static void congelar(ServerPlayer p) {
+        congelados.put(p.getUUID(), 0);
+        p.stopRiding();
+        Hielo h = AvalanchaMod.HIELO.create(p.serverLevel());
+        if (h == null) return;
+        h.setPos(p.getX(), p.getY(), p.getZ());
+        h.dueno(p.getUUID());
+        p.serverLevel().addFreshEntity(h);
     }
 
     /** Nieve cayendo sobre los jugadores y un aro giratorio en el refugio. */
@@ -238,19 +282,59 @@ public class Juego {
         }
     }
 
-    private static void lanzarBolas(MinecraftServer server) {
-        if (datos.fin == null) return;
-        Random r = new Random();
-        for (Punto s : datos.bolas) {
-            if (r.nextFloat() > 0.7f) continue; // que no salgan todas a la vez
-            ServerLevel l = nivel(server, s);
-            if (l == null || !l.isLoaded(BlockPos.containing(s.x, s.y, s.z))) continue;
-            BolaNieve b = AvalanchaMod.BOLA.create(l);
-            if (b == null) continue;
-            b.setPos(s.x + r.nextDouble() * 4 - 2, s.y + 0.5, s.z + r.nextDouble() * 4 - 2);
-            b.lanzar(datos.fin.vec(), datos.velocidad);
-            l.addFreshEntity(b);
+    public static void pezPuesto(Level l, BlockPos pos) {
+        pezQuitado(l, pos);
+        Punto p = new Punto();
+        p.mundo = l.dimension().location().toString();
+        p.x = pos.getX();
+        p.y = pos.getY();
+        p.z = pos.getZ();
+        datos.puntosPez.add(p);
+        guardar();
+    }
+
+    public static void pezQuitado(Level l, BlockPos pos) {
+        String mundo = l.dimension().location().toString();
+        if (datos.puntosPez.removeIf(p -> p.mundo.equals(mundo) && pos.equals(BlockPos.containing(p.x, p.y, p.z))))
+            guardar();
+    }
+
+    /** Columna de luz sobre un pez, visible solo para p. */
+    private static void columna(ServerPlayer p, Punto pez) {
+        for (int i = 2; i <= 14; i += 2)
+            p.serverLevel().sendParticles(p, ParticleTypes.END_ROD, true,
+                    pez.x + 0.5, pez.y + i * 0.6, pez.z + 0.5, 1, 0.05, 0.2, 0.05, 0);
+    }
+
+    /** El staff en creativo ve donde estan los peces. */
+    private static void guiaStaff(MinecraftServer server) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!p.isCreative() || !p.hasPermissions(2)) continue;
+            String mundo = p.level().dimension().location().toString();
+            for (Punto pez : datos.puntosPez) if (pez.mundo.equals(mundo)) columna(p, pez);
         }
+    }
+
+    /** Marca los peces que le faltan y devuelve {metros al mas cercano o -1, flecha 0-7}. */
+    private static int[] guiaPeces(ServerPlayer p) {
+        String id = p.getStringUUID();
+        if (!participa(p) || datos.despertaron.contains(id) || pecesDe(id) >= 3) return new int[] {-1, 0};
+        String mundo = p.level().dimension().location().toString();
+        Set<Long> tomados = datos.peces.getOrDefault(id, Set.of());
+        Punto cerca = null;
+        double mejor = Double.MAX_VALUE;
+        for (Punto pez : datos.puntosPez) {
+            if (!pez.mundo.equals(mundo) || tomados.contains(BlockPos.containing(pez.x, pez.y, pez.z).asLong())) continue;
+            double d = p.position().distanceToSqr(pez.x + 0.5, pez.y, pez.z + 0.5);
+            if (d < 48 * 48) columna(p, pez);
+            if (d < mejor) {
+                mejor = d;
+                cerca = pez;
+            }
+        }
+        if (cerca == null) return new int[] {-1, 0};
+        double giro = Math.toDegrees(Math.atan2(-(cerca.x + 0.5 - p.getX()), cerca.z + 0.5 - p.getZ())) - p.getYRot();
+        return new int[] {(int) Math.sqrt(mejor), Math.floorMod((int) Math.round(giro / 45.0), 8)};
     }
 
     private static int pecesDe(String id) {
@@ -319,14 +403,11 @@ public class Juego {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.sendSystemMessage(Component.literal("§b§lAvalancha terminada §8» §f" + datos.clasificados.size() + " clasificados"));
             if (p.isCreative() || p.isSpectator() || datos.clasificados.containsKey(p.getStringUUID())) continue;
-            congelados.put(p.getUUID(), 0);
-            p.stopRiding();
-            Hielo h = AvalanchaMod.HIELO.create(p.serverLevel());
-            if (h != null) {
-                h.setPos(p.getX(), p.getY(), p.getZ());
-                h.dueno(p.getUUID());
-                p.serverLevel().addFreshEntity(h);
-            }
+            if (datos.caidos.contains(p.getStringUUID())) continue;
+            boolean enEscena = revivir.remove(p.getUUID()); // ya esta en la animacion
+            datos.caidos.add(p.getStringUUID());
+            datos.nombres.put(p.getStringUUID(), p.getGameProfile().getName());
+            if (!enEscena) congelar(p);
             titulo(p, "§c§lELIMINADO", "§7El frío te alcanzó...");
             sonido(p, SoundEvents.PLAYER_HURT_FREEZE, 0.8f);
         }
@@ -339,7 +420,7 @@ public class Juego {
         while (it.hasNext()) {
             var e = it.next();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (p == null) { it.remove(); continue; }
+            if (p == null) { revivir.remove(e.getKey()); it.remove(); continue; }
             int t = e.getValue() + 1;
             e.setValue(t);
             ServerLevel l = p.serverLevel();
@@ -350,27 +431,46 @@ public class Juego {
             l.sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY() + 1, p.getZ(), 5, 0.6, 0.8, 0.6, 0.02);
             if (t < 28 && t % 6 == 0) sonido(p, SoundEvents.GLASS_HIT, 0.6f + t / 40f);
             if (t == 28) sonido(p, SoundEvents.SNOWBALL_THROW, 0.5f);
+            if (t == TICKS_IMPACTO) impacto(p);
             if (t < TICKS_IMPACTO) continue;
-            l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7f, 0.5f);
-            l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 2f, 0.5f);
-            l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2f, 0.6f);
-            l.sendParticles(ParticleTypes.ITEM_SNOWBALL, p.getX(), p.getY() + 1, p.getZ(), 100, 1, 0.8, 1, 0.25);
-            l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
-                    p.getX(), p.getY() + 1, p.getZ(), 120, 0.5, 0.9, 0.5, 0.2);
-            l.sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 1, p.getZ(), 20, 0.2, 0.4, 0.2, 0.06);
-            l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5f, 0.7f);
-            p.setTicksFrozen(0);
-            p.setGameMode(GameType.SPECTATOR);
-            datos.eliminados.add(p.getStringUUID());
+            if (revivir.contains(p.getUUID())) {
+                if (t < TICKS_ESCENA) continue;
+                revivir.remove(p.getUUID());
+                p.setTicksFrozen(0);
+                p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                p.invulnerableTime = 60;
+                if (datos.activo) {
+                    alInicio(server, p);
+                    titulo(p, "§a§l¡Otra vez!", "§7Esquiva las bolas");
+                }
+            } else {
+                p.setTicksFrozen(0);
+                p.setGameMode(GameType.SPECTATOR);
+                if (!datos.activo) datos.eliminados.add(p.getStringUUID());
+            }
             it.remove();
             guardar();
         }
     }
 
+    private static void impacto(ServerPlayer p) {
+        ServerLevel l = p.serverLevel();
+        l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7f, 0.5f);
+        l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 2f, 0.5f);
+        l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 2f, 0.6f);
+        l.sendParticles(ParticleTypes.ITEM_SNOWBALL, p.getX(), p.getY() + 1, p.getZ(), 100, 1, 0.8, 1, 0.25);
+        l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
+                p.getX(), p.getY() + 1, p.getZ(), 120, 0.5, 0.9, 0.5, 0.2);
+        l.sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 1, p.getZ(), 20, 0.2, 0.4, 0.2, 0.06);
+        l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5f, 0.7f);
+    }
+
     public static void mostrarTabla(MinecraftServer server) {
         List<Tabla.Fila> filas = new ArrayList<>();
         datos.clasificados.forEach((id, nombre) -> filas.add(new Tabla.Fila(UUID.fromString(id), nombre)));
-        Tabla tabla = new Tabla(filas, datos.cupo);
+        List<String> fuera = new ArrayList<>();
+        for (String id : datos.caidos) fuera.add(datos.nombres.getOrDefault(id, "?"));
+        Tabla tabla = new Tabla(filas, datos.cupo, fuera);
         for (ServerPlayer p : server.getPlayerList().getPlayers())
             if (ServerPlayNetworking.canSend(p, Tabla.TYPE)) ServerPlayNetworking.send(p, tabla);
     }

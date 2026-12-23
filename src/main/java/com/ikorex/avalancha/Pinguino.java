@@ -2,7 +2,6 @@ package com.ikorex.avalancha;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,8 +24,6 @@ public class Pinguino extends Entity {
 
     public Pinguino(EntityType<?> type, Level level) {
         super(type, level);
-        setCustomName(Component.literal("§b§lPingüino Dormilón"));
-        setCustomNameVisible(true);
     }
 
     public boolean despierto() {

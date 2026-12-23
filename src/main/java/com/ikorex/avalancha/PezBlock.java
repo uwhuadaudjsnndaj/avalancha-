@@ -26,6 +26,17 @@ public class PezBlock extends Block implements EntityBlock {
     }
 
     @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState antes, boolean movido) {
+        if (!level.isClientSide) Juego.pezPuesto(level, pos);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState despues, boolean movido) {
+        if (!level.isClientSide && !despues.is(this)) Juego.pezQuitado(level, pos);
+        super.onRemove(state, level, pos, despues, movido);
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new PezEntidad(pos, state);
     }

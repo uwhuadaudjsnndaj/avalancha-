@@ -33,3 +33,14 @@ v1.2.0: panel del staff con /avalancha menu, menú de ganadores nuevo y coreogra
 v1.3.0: eliminados congelados en hielo, leaderboard en pantalla al terminar, /avalancha terminar.
 
 v1.4.0: eliminación por fases (púas, hielo, bola gigante, estallido y alma).
+
+v1.5.0: las bolas aplastan y salen por turnos (no todas a la vez), menús con el estilo del Laberinto,
+panel del staff, tutorial, marcador abajo a la izquierda y menú de ganadores con eliminados.
+Con 150 jugadores y cupo 100, las bolas eliminan como máximo a 50; después solo devuelven a la cima.
+
+v1.6.0: la animación de muerte sale siempre (en tercera persona) y luego vuelves a la cima o quedas eliminado.
+Peces: ponlos desde /avalancha menu (botón Peces) o /avalancha pez agregar; se necesitan 3 o más.
+Los jugadores ven una columna de luz y una flecha hacia el pez más cercano. Modelos nuevos de bola y pez.
+Los peces puestos con versiones anteriores hay que romperlos y ponerlos de nuevo.
+
+v1.6.1: el pingüino sale sin letrero y sus animaciones cambian de paso sin tirones.

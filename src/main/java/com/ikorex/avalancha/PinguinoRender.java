@@ -118,6 +118,12 @@ public class PinguinoRender extends EntityRenderer<Pinguino> {
         }
     }
 
+    /** Sin letrero: tampoco el que ya estaba guardado en el mundo ni al apuntarle. */
+    @Override
+    protected boolean shouldShowName(Pinguino e) {
+        return false;
+    }
+
     @Override
     public ResourceLocation getTextureLocation(Pinguino e) {
         return TEXTURA;

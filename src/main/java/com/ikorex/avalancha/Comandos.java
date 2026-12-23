@@ -37,12 +37,21 @@ public class Comandos {
                     Juego.datos.bolas.clear();
                     return ok(c, "Puntos de bolas borrados");
                 })))
+            .then(literal("pez")
+                .then(literal("agregar").executes(c -> {
+                    Panel.ponerPez(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(literal("borrar").executes(c -> {
+                    Panel.quitarPeces(c.getSource().getServer());
+                    return ok(c, "Peces borrados");
+                })))
             .then(literal("pinguino").executes(c -> {
                 ponerPinguino(c.getSource().getPlayerOrException());
                 return ok(c, "Pingüino colocado");
             }))
             .then(literal("menu").executes(c -> {
-                new MenuAdmin().abrir(c.getSource().getPlayerOrException(), "§1§l❄ Panel Avalancha ❄");
+                Panel.abrir(c.getSource().getPlayerOrException());
                 return 1;
             }))
             .then(literal("cupo").then(argument("n", IntegerArgumentType.integer(1, 1000)).executes(c -> {

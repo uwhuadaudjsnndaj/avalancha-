@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -57,6 +58,10 @@ public class AvalanchaMod implements ModInitializer {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, id("bola_nieve"), BOLA);
         Registry.register(BuiltInRegistries.ENTITY_TYPE, id("hielo"), HIELO);
         PayloadTypeRegistry.playS2C().register(Tabla.TYPE, Tabla.CODEC);
+        PayloadTypeRegistry.playS2C().register(Red.Estado.TYPE, Red.Estado.CODEC);
+        PayloadTypeRegistry.playC2S().register(Red.Accion.TYPE, Red.Accion.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Red.Accion.TYPE,
+                (accion, contexto) -> Panel.accion(contexto.player(), accion));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(e -> e.accept(pezItem));
 
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> Comandos.registrar(dispatcher));

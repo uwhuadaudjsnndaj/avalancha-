@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Leaderboard que el servidor manda a cada jugador. */
-public record Tabla(List<Fila> filas, int cupo) implements CustomPacketPayload {
+public record Tabla(List<Fila> filas, int cupo, List<String> eliminados) implements CustomPacketPayload {
     public record Fila(UUID id, String nombre) { }
 
     public static final Type<Tabla> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("avalancha", "tabla"));
@@ -24,6 +24,8 @@ public record Tabla(List<Fila> filas, int cupo) implements CustomPacketPayload {
             b.writeUUID(f.id());
             b.writeUtf(f.nombre());
         }
+        b.writeVarInt(eliminados.size());
+        for (String nombre : eliminados) b.writeUtf(nombre);
     }
 
     private static Tabla leer(RegistryFriendlyByteBuf b) {
@@ -31,7 +33,10 @@ public record Tabla(List<Fila> filas, int cupo) implements CustomPacketPayload {
         int n = b.readVarInt();
         List<Fila> filas = new ArrayList<>();
         for (int i = 0; i < n; i++) filas.add(new Fila(b.readUUID(), b.readUtf()));
-        return new Tabla(filas, cupo);
+        List<String> eliminados = new ArrayList<>();
+        int m = b.readVarInt();
+        for (int i = 0; i < m; i++) eliminados.add(b.readUtf());
+        return new Tabla(filas, cupo, eliminados);
     }
 
     @Override

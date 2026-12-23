@@ -7,8 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
@@ -62,13 +60,9 @@ public class BolaNieve extends Entity {
         sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.3, getZ(), 6, 0.9, 0.2, 0.9, 0.02);
         if (tickCount % 8 == 0) playSound(SoundEvents.POWDER_SNOW_STEP, 1.5f, 0.5f);
         for (ServerPlayer p : sl.players()) {
-            if (!Juego.participa(p) || p.invulnerableTime > 0 || !p.getBoundingBox().intersects(getBoundingBox())) continue;
-            p.invulnerableTime = 30; // para que no lo golpee varias veces seguidas
-            Vec3 empuje = rumbo.normalize().scale(1.4);
-            p.setDeltaMovement(empuje.x, 0.7, empuje.z);
-            p.hurtMarked = true;
-            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
-            p.playNotifySound(SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 1.5f, 0.6f);
+            if (!Juego.participa(p) || p.invulnerableTime > 0
+                    || !p.getBoundingBox().intersects(getBoundingBox().inflate(0.2))) continue;
+            Juego.golpe(p);
         }
     }
 
