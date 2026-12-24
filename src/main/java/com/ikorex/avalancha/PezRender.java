@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
-/** Pez naranja en 3D que nada flotando sobre una base de hielo. */
+/** Pez naranja que asoma la cabeza desde un balde de madera. */
 public class PezRender implements BlockEntityRenderer<PezEntidad> {
     private static final int BRILLO = 0xF000F0;
     private final BlockRenderDispatcher bloques;
@@ -24,13 +24,24 @@ public class PezRender implements BlockEntityRenderer<PezEntidad> {
         if (be.getLevel() == null) return;
         float t = be.getLevel().getGameTime() % 24000 + parcial;
 
-        // base de hielo
-        cubo(pose, buffers, luz, Blocks.PACKED_ICE, 0.5f, 0.06f, 0.5f, 0.75f, 0.12f, 0.75f);
-        cubo(pose, buffers, luz, Blocks.SNOW_BLOCK, 0.5f, 0.15f, 0.5f, 0.5f, 0.06f, 0.5f);
+        // balde de madera con aros de hierro y agua
+        cubo(pose, buffers, luz, Blocks.SPRUCE_PLANKS, 0.5f, 0.04f, 0.5f, 0.6f, 0.08f, 0.6f);
+        for (int lado = -1; lado <= 1; lado += 2) {
+            cubo(pose, buffers, luz, Blocks.SPRUCE_PLANKS, 0.5f + lado * 0.31f, 0.26f, 0.5f, 0.08f, 0.5f, 0.7f);
+            cubo(pose, buffers, luz, Blocks.SPRUCE_PLANKS, 0.5f, 0.26f, 0.5f + lado * 0.31f, 0.54f, 0.5f, 0.08f);
+            for (float h : new float[] {0.11f, 0.41f}) {
+                cubo(pose, buffers, luz, Blocks.IRON_BLOCK, 0.5f + lado * 0.355f, h, 0.5f, 0.02f, 0.05f, 0.73f);
+                cubo(pose, buffers, luz, Blocks.IRON_BLOCK, 0.5f, h, 0.5f + lado * 0.355f, 0.73f, 0.05f, 0.02f);
+            }
+        }
+        cubo(pose, buffers, luz, Blocks.LIGHT_BLUE_CONCRETE, 0.5f, 0.42f, 0.5f, 0.54f, 0.03f, 0.54f); // agua
+        cubo(pose, buffers, luz, Blocks.SNOW_BLOCK, 0.2f, 0.53f, 0.3f, 0.14f, 0.06f, 0.24f);          // nieve en el borde
 
         pose.pushPose();
-        pose.translate(0.5, 0.72 + Math.sin(t * 0.1) * 0.1, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(t * 2.5f));
+        pose.translate(0.5, 0.6 + Math.sin(t * 0.1) * 0.05, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(t * 1.2f));
+        pose.mulPose(Axis.ZP.rotationDegrees(68 + (float) Math.sin(t * 0.2) * 8)); // asoma la cabeza
+        pose.scale(0.8f, 0.8f, 0.8f);
         // medidas en pixeles (1/16); la cabeza mira hacia +X
         parte(pose, buffers, Blocks.ORANGE_CONCRETE, 0, 0, 0, 9, 6, 4);       // cuerpo
         parte(pose, buffers, Blocks.ORANGE_CONCRETE, 5.5f, 0, 0, 2, 5, 3.4f); // cabeza

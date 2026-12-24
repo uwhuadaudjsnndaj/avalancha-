@@ -17,11 +17,11 @@ public class Comandos {
         d.register(literal("avalancha").requires(s -> s.hasPermission(2))
             .then(literal("inicio").executes(c -> {
                 Juego.datos.inicio = aqui(c);
-                return ok(c, "Inicio guardado");
+                return ok(c, "Salida de jugadores guardada");
             }))
             .then(literal("final").executes(c -> {
                 Juego.datos.fin = aqui(c);
-                return ok(c, "Final de la bajada guardado (hacia ahí ruedan las bolas)");
+                return ok(c, "Meta guardada (las bolas ruedan hacia ella)");
             }))
             .then(literal("refugio").then(argument("radio", DoubleArgumentType.doubleArg(1, 50)).executes(c -> {
                 Juego.datos.refugio = aqui(c);
@@ -35,7 +35,7 @@ public class Comandos {
                 }))
                 .then(literal("borrar").executes(c -> {
                     Juego.datos.bolas.clear();
-                    return ok(c, "Puntos de bolas borrados");
+                    return ok(c, "Puntos de bolas eliminados");
                 })))
             .then(literal("pez")
                 .then(literal("agregar").executes(c -> {
@@ -44,7 +44,7 @@ public class Comandos {
                 }))
                 .then(literal("borrar").executes(c -> {
                     Panel.quitarPeces(c.getSource().getServer());
-                    return ok(c, "Peces borrados");
+                    return ok(c, "Baldes con peces eliminados");
                 })))
             .then(literal("pinguino").executes(c -> {
                 ponerPinguino(c.getSource().getPlayerOrException());
@@ -67,9 +67,9 @@ public class Comandos {
                 return ok(c, "Velocidad actualizada");
             })))
             .then(literal("iniciar").executes(c -> {
-                Juego.Datos x = Juego.datos;
-                if (x.inicio == null || x.fin == null || x.refugio == null) {
-                    c.getSource().sendFailure(Component.literal("Falta marcar inicio, final o refugio"));
+                String falta = Juego.falta(c.getSource().getServer());
+                if (falta != null) {
+                    c.getSource().sendFailure(Component.literal(falta));
                     return 0;
                 }
                 Juego.iniciar(c.getSource().getServer());
@@ -83,11 +83,15 @@ public class Comandos {
                 Juego.terminar(c.getSource().getServer());
                 return ok(c, "Evento terminado");
             }))
+            .then(literal("restablecer").executes(c -> {
+                Juego.restablecer(c.getSource().getServer());
+                return ok(c, "Todo restablecido");
+            }))
             .then(literal("reset").executes(c -> {
                 Juego.parar(c.getSource().getServer());
                 Juego.restaurar(c.getSource().getServer());
                 Juego.reiniciar();
-                return ok(c, "Progreso borrado");
+                return ok(c, "Ronda borrada; los puntos se conservan");
             })));
     }
 
@@ -111,6 +115,8 @@ public class Comandos {
         if (n == null) return;
         n.moveTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
         p.serverLevel().addFreshEntity(n);
+        Juego.datos.pinguino = punto(p);
+        Juego.guardar();
     }
 
     private static int ok(CommandContext<CommandSourceStack> c, String texto) {

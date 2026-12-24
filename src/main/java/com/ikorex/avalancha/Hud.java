@@ -34,12 +34,12 @@ final class Hud {
             Estilo.caja(g, sx, y + 18, 18, 18, tiene ? Estilo.VERDE : 0xFF4A5568, tiene ? 0x702ECC71 : 0x50000000);
             if (tiene) g.renderItem(new ItemStack(Items.COD), sx + 1, y + 19);
         }
-        g.drawString(f, n.get(1) == 1 ? "§a¡Al refugio!" : "§ePeces", x + 70, y + 23, Estilo.BLANCO);
-        g.drawString(f, "§fDentro §a" + n.get(2) + "§7/" + n.get(3), x + 8, y + 39, Estilo.BLANCO);
+        g.drawString(f, n.get(1) == 1 ? "§a¡Listo!" : "§ePeces", x + 70, y + 23, Estilo.BLANCO);
+        g.drawString(f, "§fRefugio §a" + n.get(2) + "§7/" + n.get(3), x + 8, y + 39, Estilo.BLANCO);
         g.drawString(f, "§fEliminados §c" + n.get(4), x + 8, y + 50, Estilo.BLANCO);
         String guia = n.get(1) == 1 ? "§aEntra al refugio"
-                : n.get(0) >= 3 ? "§eVe con el pingüino"
-                : n.get(5) < 0 ? "§7Busca los peces" : "§bPez " + FLECHAS[n.get(6)] + " §f" + n.get(5) + " m";
+                : n.get(0) >= 3 ? "§eDespierta al pingüino"
+                : n.get(5) < 0 ? "§7Busca los baldes" : "§bBalde " + FLECHAS[n.get(6)] + " §f" + n.get(5) + " m";
         g.drawString(f, guia, x + 8, y + 61, Estilo.BLANCO);
     }
 }

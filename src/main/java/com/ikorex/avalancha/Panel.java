@@ -24,11 +24,11 @@ final class Panel {
     static void ponerPez(ServerPlayer p) {
         BlockPos pos = p.blockPosition();
         if (!p.level().getBlockState(pos).canBeReplaced()) {
-            p.displayClientMessage(Component.literal("§cAquí no cabe el pez, párate en un hueco libre"), false);
+            p.displayClientMessage(Component.literal("§cAquí no cabe el balde: párate en un espacio libre"), false);
             return;
         }
         p.level().setBlockAndUpdate(pos, AvalanchaMod.PEZ.defaultBlockState());
-        p.displayClientMessage(Component.literal("§b🐟 Pez puesto. Total: §f" + Juego.datos.puntosPez.size()), false);
+        p.displayClientMessage(Component.literal("§b🐟 Balde con pez colocado. Total: §f" + Juego.datos.puntosPez.size()), false);
     }
 
     static void quitarPeces(MinecraftServer server) {
@@ -47,7 +47,17 @@ final class Panel {
         switch (a.boton()) {
             case 0 -> d.inicio = Comandos.punto(p);
             case 1 -> d.fin = Comandos.punto(p);
-            case 2 -> { if (der) d.bolas.clear(); else d.bolas.add(Comandos.punto(p)); }
+            case 2 -> {
+                if (der) { if (!d.bolas.isEmpty()) d.bolas.remove(d.bolas.size() - 1); }
+                else {
+                    d.bolas.add(Comandos.punto(p));
+                    p.displayClientMessage(Component.literal("§b❄ Punto de bolas #" + d.bolas.size() + " §7en "
+                            + p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ()
+                            + (d.fin == null ? " §e(falta la meta)" : " §7→ hacia la meta")), false);
+                }
+            }
+            case 14 -> Juego.restablecer(p.server);
+            case 15 -> d.bolas.clear();
             case 3 -> {
                 if (der) d.radio = d.radio >= 10 ? 3 : Math.floor(d.radio) + 1;
                 else d.refugio = Comandos.punto(p);
@@ -57,8 +67,9 @@ final class Panel {
             case 6 -> d.intervalo = Math.max(20, Math.min(1200, d.intervalo + (der ? -20 : 20)));
             case 7 -> d.velocidad = Math.max(0.1, Math.min(1.5, d.velocidad + (der ? -0.05 : 0.05)));
             case 8 -> {
-                if (d.inicio == null || d.fin == null || d.refugio == null)
-                    p.displayClientMessage(Component.literal("§cFalta marcar inicio, final o refugio"), false);
+                String falta = Juego.falta(p.server);
+                if (falta != null)
+                    p.displayClientMessage(Component.literal("§c" + falta), false);
                 else Juego.iniciar(p.server);
             }
             case 9 -> Juego.parar(p.server);

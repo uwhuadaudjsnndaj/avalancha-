@@ -56,6 +56,13 @@ public class HieloRender extends EntityRenderer<Hielo> {
             if (t > 28) { // bola gigante que cae acelerando
                 float c = tope((t - 28) / (imp - 28));
                 float y = 2.9f + 7f * (1 - c * c);
+                // aro de aviso que se cierra en el suelo antes del golpe
+                for (int i = 0; i < 16; i++) {
+                    double a = i * Math.PI / 8;
+                    float rad = 2.6f - 1.4f * c;
+                    cubo(pose, buffers, 0xF000F0, Blocks.RED_CONCRETE, (float) Math.cos(a) * rad, 0.04f,
+                            (float) Math.sin(a) * rad, 0.2f, 0.06f, 0.2f, 0, 0);
+                }
                 for (int x = -2; x <= 2; x++)
                     for (int yy = -2; yy <= 2; yy++)
                         for (int z = -2; z <= 2; z++) {
@@ -72,12 +79,12 @@ public class HieloRender extends EntityRenderer<Hielo> {
             for (int i = 0; i < 28 && tam > 0; i++) {
                 float a = i * 2.4f;
                 float fuerza = 0.09f + (i % 5) * 0.025f;
-                float y = Math.abs(1 + (0.12f + (i % 7) * 0.045f) * d - 0.028f * d * d * 0.8f);
-                if (d > 16) y = 0.12f;
+                float y = Math.max(0.12f, 1 + (0.12f + (i % 7) * 0.045f) * d - 0.0224f * d * d);
+                boolean suelo = y <= 0.12f;
                 float r = fuerza * Math.min(d, 16);
                 float lado = (0.18f + (i % 3) * 0.07f) * tam;
                 cubo(pose, buffers, luz, i % 3 == 0 ? Blocks.SNOW_BLOCK : Blocks.ICE, (float) Math.cos(a) * r, y,
-                        (float) Math.sin(a) * r, lado, lado, lado, i * 40 + d * 20, d > 16 ? 0 : d * 25);
+                        (float) Math.sin(a) * r, lado, lado, lado, i * 40 + Math.min(d, 16) * 20, suelo ? 0 : d * 25);
             }
             // onda de choque
             if (d < 14)

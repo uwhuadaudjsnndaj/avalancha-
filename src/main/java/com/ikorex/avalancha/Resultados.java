@@ -39,7 +39,7 @@ final class Resultados extends Screen {
         renderBackground(g, mx, my, parcial);
         int x = width / 2 - 155, y = height / 2 - 116;
         float t = (reloj + parcial) / 20F;
-        Estilo.panel(g, x, y, 310, 232, "§6§l✦ CLASIFICADOS " + tabla.filas().size() + "/" + tabla.cupo() + " ✦");
+        Estilo.panel(g, x, y, 310, 232, "§6§l✦ A SALVO " + tabla.filas().size() + "/" + tabla.cupo() + " ✦");
 
         // podio: 2, 1, 3 subiendo desde abajo
         int[] puesto = {1, 0, 2}, alto = {34, 48, 24}, color = {0xFFDCE6F0, 0xFFFFCD2D, 0xFFE09A5A};

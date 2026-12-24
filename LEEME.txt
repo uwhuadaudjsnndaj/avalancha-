@@ -44,3 +44,6 @@ Los jugadores ven una columna de luz y una flecha hacia el pez más cercano. Mod
 Los peces puestos con versiones anteriores hay que romperlos y ponerlos de nuevo.
 
 v1.6.1: el pingüino sale sin letrero y sus animaciones cambian de paso sin tirones.
+
+v1.6.2: botón "Restablecer todo" (Shift + clic, o /avalancha restablecer), rutas de bolas visibles, animaciones de muerte y refugio,
+baldes con peces, textos revisados y ronquido más fuerte. Los puntos se guardan en <mundo>/avalancha.json.

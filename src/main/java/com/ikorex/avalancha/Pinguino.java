@@ -1,6 +1,7 @@
 package com.ikorex.avalancha;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -47,7 +48,13 @@ public class Pinguino extends Entity {
         if (despiertoTicks > 0 && --despiertoTicks == 0) entityData.set(DESPIERTO, false);
         if (!despierto() && tickCount % 25 == 0)
             sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.4, getZ(), 4, 0.2, 0.3, 0.2, 0.01);
-        if (!despierto() && tickCount % 80 == 0) playSound(SoundEvents.FOX_SLEEP, 1f, 0.8f);
+        if (!despierto() && tickCount % 80 == 0) {
+            // el volumen topa en 1: se suma una segunda capa idéntica para que suene más fuerte
+            var ronquido = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.FOX_SLEEP);
+            long semilla = sl.random.nextLong();
+            for (float volumen : new float[] {1f, 0.5f})
+                sl.playSeededSound(null, getX(), getY(), getZ(), ronquido, getSoundSource(), volumen, 0.8f, semilla);
+        }
     }
 
     @Override

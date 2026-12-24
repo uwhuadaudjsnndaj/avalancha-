@@ -58,6 +58,12 @@ public class BolaNieve extends Entity {
             return;
         }
         sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.3, getZ(), 6, 0.9, 0.2, 0.9, 0.02);
+        if (tickCount % 4 == 0) { // marca en el suelo hacia dónde va
+            Vec3 dir = rumbo.normalize();
+            for (int m = 3; m <= 7; m += 2)
+                sl.sendParticles(ParticleTypes.WAX_OFF, getX() + dir.x * m, getY() + 0.2, getZ() + dir.z * m,
+                        2, 0.15, 0, 0.15, 0);
+        }
         if (tickCount % 8 == 0) playSound(SoundEvents.POWDER_SNOW_STEP, 1.5f, 0.5f);
         for (ServerPlayer p : sl.players()) {
             if (!Juego.participa(p) || p.invulnerableTime > 0
