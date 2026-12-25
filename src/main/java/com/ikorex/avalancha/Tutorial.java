@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 /** Tutorial de la cuenta atras: las paginas pasan solas y se cierra al empezar. */
 final class Tutorial extends Screen {
     private static final String[][] PAGINAS = {
-            {"Baja la montaña", "Esquiva las bolas de nieve gigantes y los obstáculos. ¡Si una te aplasta, puedes quedar eliminado!"},
+            {"Baja la montaña", "Bajas esquiando: apunta con la mirada y frena con S. Esquiva las bolas de nieve gigantes y los obstáculos. ¡Si una te aplasta, puedes quedar eliminado!"},
             {"Busca 3 peces", "En las cuevas de hielo hay baldes con peces. Toma uno de 3 baldes distintos."},
             {"Despierta al pingüino", "Lleva los 3 peces al Pingüino Dormilón y entra al refugio antes de que se llene."}};
     private int reloj;
@@ -44,6 +44,10 @@ final class Tutorial extends Screen {
             g.fill(width / 2 - 16 + i * 12, y + 140, width / 2 - 8 + i * 12, y + 143, i <= p ? Estilo.ORO : 0x60FFFFFF);
         g.fill(x + 20, y + 156, x + 230, y + 162, 0xFF2A0A10);
         g.fill(x + 20, y + 156, x + 20 + (int) (210 * Math.min(1F, reloj / 195F)), y + 162, Estilo.VERDE);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        Dorsales.cuentaRegresiva(g, Math.max(2, y - 44), 40);
+        g.pose().popPose();
     }
 
     @Override

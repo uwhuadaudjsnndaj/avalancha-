@@ -50,6 +50,9 @@ public class AvalanchaMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        for (int i = 1; i <= Final.VOCES; i++)
+            Registry.register(BuiltInRegistries.SOUND_EVENT, id("voz." + i),
+                    net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id("voz." + i)));
         Registry.register(BuiltInRegistries.BLOCK, id("pez_congelado"), PEZ);
         Item pezItem = Registry.register(BuiltInRegistries.ITEM, id("pez_congelado"),
                 new BlockItem(PEZ, new Item.Properties()));

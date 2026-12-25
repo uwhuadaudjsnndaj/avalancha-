@@ -10,7 +10,7 @@ import java.util.List;
 
 /** Mensajes entre servidor y clientes. */
 public final class Red {
-    public static final int HUD = 0, PANEL = 1, TUTORIAL = 2;
+    public static final int HUD = 0, PANEL = 1, TUTORIAL = 2, ESQUI = 3, DORSALES = 4, CAIDO = 5, CUENTA = 6;
 
     /** Servidor a cliente: HUD, panel del staff o tutorial. */
     public record Estado(int tipo, List<Integer> numeros) implements CustomPacketPayload {

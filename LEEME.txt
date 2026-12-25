@@ -47,3 +47,7 @@ v1.6.1: el pingüino sale sin letrero y sus animaciones cambian de paso sin tiro
 
 v1.6.2: botón "Restablecer todo" (Shift + clic, o /avalancha restablecer), rutas de bolas visibles, animaciones de muerte y refugio,
 baldes con peces, textos revisados y ronquido más fuerte. Los puntos se guardan en <mundo>/avalancha.json.
+
+v1.7.0: esquí obligatorio desde el inicio hasta la meta (/avalancha final), dorsales en la espalda y en pantalla,
+números de caramelo en la cuenta regresiva y, al terminar, los no clasificados caen uno por uno mientras todos miran,
+con voz "Jugador N, eliminado" (hasta el 200). Voz generada con Piper (carlfm, dominio público).

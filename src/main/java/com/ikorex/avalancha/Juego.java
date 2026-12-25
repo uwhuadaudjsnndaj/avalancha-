@@ -59,6 +59,7 @@ public class Juego {
         public Set<String> despertaron = new HashSet<>();
         public LinkedHashSet<String> caidos = new LinkedHashSet<>(); // eliminados en esta ronda
         public Map<String, String> nombres = new HashMap<>();
+        public Map<String, Integer> numeros = new HashMap<>(); // dorsal de cada jugador
         public List<Punto> puntosPez = new ArrayList<>(); // donde hay peces puestos
         public LinkedHashMap<String, String> clasificados = new LinkedHashMap<>(); // uuid -> nombre
     }
@@ -139,6 +140,7 @@ public class Juego {
         anclas.clear();
         revivir.clear();
         tablaEn = 0;
+        Final.cancelar(server);
         datos.eliminados.addAll(datos.caidos);
         datos.caidos.clear();
         for (ServerPlayer p : server.getPlayerList().getPlayers())
@@ -176,7 +178,10 @@ public class Juego {
         datos.enCuenta = true;
         cuenta = 200;
         Bolas.reiniciar();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+        datos.numeros.clear();
+        List<ServerPlayer> orden = new ArrayList<>(server.getPlayerList().getPlayers());
+        Collections.shuffle(orden); // los dorsales se reparten al azar
+        for (ServerPlayer p : orden) {
             if (p.isCreative() || p.isSpectator()) continue;
             alInicio(server, p);
             enviar(p, Red.TUTORIAL, List.of());
@@ -195,6 +200,13 @@ public class Juego {
         p.resetFallDistance();
         datos.dentro.add(p.getStringUUID());
         datos.nombres.put(p.getStringUUID(), p.getGameProfile().getName());
+        dorsal(p);
+    }
+
+    /** Numero del jugador; si no tiene, recibe el siguiente libre. */
+    static int dorsal(ServerPlayer p) {
+        return datos.numeros.computeIfAbsent(p.getStringUUID(),
+                k -> datos.numeros.values().stream().mapToInt(Integer::intValue).max().orElse(0) + 1);
     }
 
     public static boolean protegido(ServerPlayer p) {
@@ -242,6 +254,8 @@ public class Juego {
 
     public static void tick(MinecraftServer server) {
         animarEliminados(server);
+        Final.tick(server);
+        if (reloj % 10 == 5) enviarDorsales(server);
         animarEntrada(server);
         if (tablaEn > 0 && --tablaEn == 0) mostrarTabla(server);
         if (reloj % 10 == 0) guiaStaff(server);
@@ -271,7 +285,7 @@ public class Juego {
             }
             if (cuenta % 20 == 0) {
                 for (ServerPlayer p : todos) {
-                    titulo(p, "§b§l" + cuenta / 20, "§f¡Prepárate para bajar la montaña!");
+                    enviar(p, Red.CUENTA, List.of(cuenta / 20));
                     sonido(p, SoundEvents.EXPERIENCE_ORB_PICKUP, 1f);
                 }
             }
@@ -279,7 +293,8 @@ public class Juego {
                 datos.enCuenta = false;
                 guardar();
                 for (ServerPlayer p : todos) {
-                    titulo(p, "§f§l¡AVALANCHA!", "§7Consigue 3 peces y despierta al pingüino");
+                    enviar(p, Red.CUENTA, List.of(0));
+                    titulo(p, "", "§7Consigue 3 peces y despierta al pingüino");
                     sonido(p, SoundEvents.PLAYER_LEVELUP, 0.8f);
                 }
             }
@@ -287,6 +302,7 @@ public class Juego {
         }
 
         Bolas.tick(server);
+        if (reloj % 10 == 0) enviarEsqui(server, todos);
 
         ambiente(server, todos);
         for (ServerPlayer p : todos) revisarRefugio(p);
@@ -299,6 +315,52 @@ public class Juego {
                 enviar(p, Red.HUD, List.of(Math.min(3, pecesDe(id)), datos.despertaron.contains(id) ? 1 : 0,
                         datos.clasificados.size(), datos.cupo, datos.caidos.size(), pez[0], pez[1]));
             }
+    }
+
+    /** Quien va esquiando: todo el que sigue en carrera y aun no llego a la meta (abajo). */
+    private static void enviarEsqui(MinecraftServer server, List<ServerPlayer> todos) {
+        double dx = datos.fin.x - datos.inicio.x, dz = datos.fin.z - datos.inicio.z;
+        double largo = Math.max(1, dx * dx + dz * dz);
+        int pendiente = (int) Math.round(Math.toDegrees(Math.atan2(-dx, dz)));
+        List<Integer> esquiando = new ArrayList<>();
+        for (ServerPlayer p : todos) {
+            if (!participa(p) || !p.level().dimension().location().toString().equals(datos.fin.mundo)) continue;
+            double avance = ((p.getX() - datos.inicio.x) * dx + (p.getZ() - datos.inicio.z) * dz) / largo;
+            if (avance < 0.98) esquiando.add(p.getId());
+        }
+        for (ServerPlayer p : todos) {
+            List<Integer> n = new ArrayList<>(List.of(pendiente, esquiando.contains(p.getId()) ? 1 : 0));
+            n.addAll(esquiando);
+            enviar(p, Red.ESQUI, n);
+        }
+    }
+
+    /** Manda a todos los pares {id de entidad, dorsal}; el primer dato es el propio. */
+    private static void enviarDorsales(MinecraftServer server) {
+        if (!datos.activo && !Final.activo()) return;
+        List<ServerPlayer> todos = server.getPlayerList().getPlayers();
+        List<Integer> pares = new ArrayList<>();
+        for (ServerPlayer p : todos) {
+            Integer n = datos.numeros.get(p.getStringUUID());
+            if (n != null) {
+                pares.add(p.getId());
+                pares.add(n);
+            }
+        }
+        for (ServerPlayer p : todos) {
+            List<Integer> n = new ArrayList<>();
+            n.add(datos.numeros.getOrDefault(p.getStringUUID(), 0));
+            n.addAll(pares);
+            enviar(p, Red.DORSALES, n);
+        }
+    }
+
+    /** Voz y cartel "jugador N eliminado" para todo el servidor. */
+    static void anunciar(MinecraftServer server, int numero) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            enviar(p, Red.CAIDO, List.of(numero));
+            p.sendSystemMessage(Component.literal("§c☠ Jugador §f" + numero + " §celiminado"));
+        }
     }
 
     static void enviar(ServerPlayer p, int tipo, List<Integer> numeros) {
@@ -315,8 +377,7 @@ public class Juego {
             datos.caidos.add(p.getStringUUID());
             congelar(p);
             titulo(p, "§c§l¡APLASTADO!", "§7Has quedado eliminado");
-            for (ServerPlayer otro : p.server.getPlayerList().getPlayers())
-                otro.sendSystemMessage(Component.literal("§c☠ " + p.getGameProfile().getName() + " §7quedó bajo la nieve"));
+            anunciar(p.server, dorsal(p));
         } else {
             revivir.add(p.getUUID());
             congelar(p);
@@ -505,19 +566,33 @@ public class Juego {
     public static void terminar(MinecraftServer server) {
         if (!datos.activo) return;
         parar(server);
+        List<ServerPlayer> pierden = new ArrayList<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.sendSystemMessage(Component.literal("§b§l¡Avalancha finalizada! §8» §f" + datos.clasificados.size() + " clasificados"));
-            if (p.isCreative() || p.isSpectator() || datos.clasificados.containsKey(p.getStringUUID())) continue;
-            if (datos.caidos.contains(p.getStringUUID())) continue;
-            boolean enEscena = revivir.remove(p.getUUID()); // ya esta en la animacion
+            boolean enEscena = revivir.remove(p.getUUID()); // lo acababa de golpear una bola
+            if (!enEscena && (p.isCreative() || p.isSpectator() || datos.clasificados.containsKey(p.getStringUUID())
+                    || datos.caidos.contains(p.getStringUUID()))) continue;
+            congelados.remove(p.getUUID());
+            anclas.remove(p.getUUID());
+            p.setTicksFrozen(0);
             datos.caidos.add(p.getStringUUID());
             datos.nombres.put(p.getStringUUID(), p.getGameProfile().getName());
-            if (!enEscena) congelar(p);
-            titulo(p, "§c§lELIMINADO", "§7El refugio se cerró sin ti...");
-            sonido(p, SoundEvents.PLAYER_HURT_FREEZE, 0.8f);
+            dorsal(p);
+            pierden.add(p);
         }
-        tablaEn = TICKS_ESCENA + 10;
+        pierden.sort(Comparator.comparingInt(Juego::dorsal));
+        if (pierden.isEmpty()) tablaEn = TICKS_ESCENA + 10;
+        else Final.empezar(server, pierden);
         guardar();
+    }
+
+    /** Empieza la escena de muerte de un jugador durante el final. */
+    static void ejecutar(ServerPlayer p) {
+        congelar(p);
+    }
+
+    static boolean enEscena(UUID id) {
+        return congelados.containsKey(id);
     }
 
     /** 2 s: doble espiral de luz y nieve que sube, campanas y estallido final. */
