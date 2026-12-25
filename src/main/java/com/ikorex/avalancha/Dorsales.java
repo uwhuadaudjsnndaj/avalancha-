@@ -66,7 +66,7 @@ final class Dorsales {
         if (n == null) return;
         cartel = n;
         cartelEn = System.currentTimeMillis();
-        esperaVoz = 45;
+        esperaVoz = 60;
         if (n >= 1 && n <= Final.VOCES)
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(
                     ResourceLocation.fromNamespaceAndPath(AvalanchaMod.ID, "voz." + n)), 1F, 1F));

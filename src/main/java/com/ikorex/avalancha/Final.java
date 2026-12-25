@@ -42,7 +42,7 @@ final class Final {
             Juego.titulo(p, "§4§lFIN DEL TIEMPO", "§7Los que no llegaron...");
         }
         // con muchos eliminados se va mas rapido, siempre dando tiempo a la voz
-        pausa = turnos.size() <= 20 ? Juego.TICKS_ESCENA + 10 : 55;
+        pausa = turnos.size() <= 20 ? Juego.TICKS_ESCENA + 10 : 64;
         t = -60;
         corriendo = true;
     }
