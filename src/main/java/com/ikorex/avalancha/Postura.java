@@ -35,6 +35,13 @@ public final class Postura {
         m.rightArm.zRot = 0.28F;
         m.leftArm.zRot = -0.28F;
 
+        // en el aire: recoge las piernas y abre los brazos para equilibrarse
+        float aire = pose[2];
+        m.rightLeg.y = m.leftLeg.y = Mth.lerp(aire, 12.2F, 10.8F);
+        m.rightArm.xRot = m.leftArm.xRot = Mth.lerp(aire, brazo, -0.35F);
+        m.rightArm.zRot = Mth.lerp(aire, 0.28F, 1.0F);
+        m.leftArm.zRot = -m.rightArm.zRot;
+
         // se inclina hacia el lado de la curva
         m.body.zRot = giro * 0.18F;
         m.head.zRot = giro * 0.10F;

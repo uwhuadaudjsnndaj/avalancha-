@@ -26,7 +26,9 @@ final class Esqui {
     private static final Set<Integer> esquiando = new HashSet<>();
     private static final Map<Integer, float[]> poses = new HashMap<>(); // {velocidad, giro}
     private static float pendiente, rumbo;
-    private static boolean yo, iba;
+    private static boolean yo, iba, saltaba;
+    // ticks desde que tocaste suelo, salto pedido hace poco, y duracion del salto en curso
+    private static int sinSuelo, pedido, saltando;
     private static double velocidad;
     private static long recibido;
 
@@ -40,13 +42,13 @@ final class Esqui {
 
         @Override
         public void tick(boolean lento, float factor) {
-            jumping = mc.options.keyJump.isDown();
+            jumping = false; // el salto lo controla el esqui
         }
     }
 
-    /** {velocidad en bloques por tick, giro de -1 a 1} para animar a cada esquiador. */
+    /** {velocidad en bloques por tick, giro de -1 a 1, en el aire de 0 a 1} para animar a cada esquiador. */
     static float[] pose(int id) {
-        return poses.getOrDefault(id, new float[] {0F, 0F});
+        return poses.getOrDefault(id, new float[] {0F, 0F, 0F});
     }
 
     static void recibir(List<Integer> n) {
@@ -82,11 +84,21 @@ final class Esqui {
             iba = true;
             rumbo = pendiente;
             velocidad = 0.12;
+            sinSuelo = pedido = saltando = 0;
         }
+        boolean enSuelo = p.onGround();
+        sinSuelo = enSuelo ? 0 : sinSuelo + 1;
+        if (saltando > 0) saltando = enSuelo && saltando < 8 ? 0 : saltando - 1;
+        // un toque = un salto; se acepta un poco antes de caer o justo despues de salir de un borde
+        boolean tecla = mc.options.keyJump.isDown();
+        if (tecla && !saltaba) pedido = 5;
+        else if (pedido > 0) pedido--;
+        saltaba = tecla;
         // A y D giran; al soltarlas los esquis vuelven solos a seguir la pista
         float lado = (mc.options.keyRight.isDown() ? 1 : 0) - (mc.options.keyLeft.isDown() ? 1 : 0);
         float quiere = pendiente + lado * ABERTURA;
-        rumbo += Mth.clamp(Mth.wrapDegrees(quiere - rumbo), -GIRO, GIRO);
+        float giro = enSuelo ? GIRO : GIRO * 0.4F; // en el aire se gira menos
+        rumbo += Mth.clamp(Mth.wrapDegrees(quiere - rumbo), -giro, giro);
         // W acelera, S frena hasta detenerte
         if (mc.options.keyDown.isDown()) velocidad = Math.max(0, velocidad - FRENA);
         else {
@@ -95,7 +107,17 @@ final class Esqui {
         }
         double rad = Math.toRadians(rumbo);
         Vec3 v = p.getDeltaMovement();
-        p.setDeltaMovement(-Math.sin(rad) * velocidad, v.y, Math.cos(rad) * velocidad);
+        double vy = v.y;
+        if (pedido > 0 && sinSuelo <= 4 && saltando == 0) {
+            vy = 0.46;
+            saltando = 16;
+            pedido = 0;
+            p.playSound(SoundEvents.SNOW_BREAK, 0.8F, 1.3F);
+        } else if (!enSuelo && saltando == 0 && sinSuelo <= 3 && vy <= 0
+                && !mc.level.noCollision(p, p.getBoundingBox().move(0, -1.1, 0))) {
+            vy = -0.5; // pegado a la pista al bajar escalones, sin rebotar
+        }
+        p.setDeltaMovement(-Math.sin(rad) * velocidad, vy, Math.cos(rad) * velocidad);
     }
 
     static void despues(Minecraft mc) {
@@ -110,7 +132,7 @@ final class Esqui {
             j.walkAnimation.setSpeed(0F); // las piernas no caminan sobre los esquis
             double dx = j.getX() - j.xo, dz = j.getZ() - j.zo;
             float rapidez = (float) Math.sqrt(dx * dx + dz * dz);
-            float[] pose = poses.computeIfAbsent(j.getId(), k -> new float[] {0F, 0F});
+            float[] pose = poses.computeIfAbsent(j.getId(), k -> new float[] {0F, 0F, 0F});
             float giro = 0F;
             if (rapidez > 0.03F) {
                 float hacia = (float) Math.toDegrees(Math.atan2(-dx, dz));
@@ -120,7 +142,13 @@ final class Esqui {
             }
             pose[0] += (rapidez - pose[0]) * 0.25F;
             pose[1] += (giro - pose[1]) * 0.25F;
-            if (rapidez > 0.15F) {
+            boolean aire = !j.onGround() && Math.abs(j.getY() - j.yo) > 0.04;
+            if (pose[2] > 0.6F && j.onGround()) // aterrizaje: nube de nieve
+                for (int i = 0; i < 18; i++)
+                    mc.level.addParticle(ParticleTypes.SNOWFLAKE, j.getX(), j.getY() + 0.1, j.getZ(),
+                            (j.getRandom().nextDouble() - 0.5) * 0.3, 0.08, (j.getRandom().nextDouble() - 0.5) * 0.3);
+            pose[2] = aire ? Math.min(1F, pose[2] + 0.2F) : j.onGround() ? 0F : pose[2] * 0.8F;
+            if (rapidez > 0.15F && !aire) {
                 int copos = 2 + (int) (Math.abs(pose[1]) * 6); // al girar levanta mas nieve
                 for (int i = 0; i < copos; i++)
                     mc.level.addParticle(ParticleTypes.SNOWFLAKE, j.getX() - dx * 2 + (j.getRandom().nextDouble() - 0.5),
@@ -130,7 +158,9 @@ final class Esqui {
         }
         LocalPlayer p = mc.player;
         if (!activo(p)) return;
-        if (p.horizontalCollision) velocidad = 0.1; // chocar contra algo te frena
+        // solo frena si de verdad quedaste trabado, no por rozar un borde
+        double movido = Math.hypot(p.getX() - p.xo, p.getZ() - p.zo);
+        if (p.horizontalCollision && movido < velocidad * 0.5) velocidad = Math.max(0.1, velocidad * 0.85);
         if (p.onGround() && velocidad > 0.25 && p.tickCount % 6 == 0)
             p.playSound(SoundEvents.SNOW_STEP, 0.6F, 0.6F + (float) velocidad);
     }

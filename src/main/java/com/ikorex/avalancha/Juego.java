@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
@@ -263,6 +265,7 @@ public class Juego {
         if (tablaEn > 0 && --tablaEn == 0) mostrarTabla(server);
         if (reloj % 10 == 0) guiaStaff(server);
         reloj++;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) escalon(p, participa(p));
         if (!datos.activo) return;
         List<ServerPlayer> todos = server.getPlayerList().getPlayers();
         for (ServerPlayer p : todos) // eliminados de una ronda anterior que vuelven
@@ -318,6 +321,16 @@ public class Juego {
                 enviar(p, Red.HUD, List.of(Math.min(3, pecesDe(id)), datos.despertaron.contains(id) ? 1 : 0,
                         datos.clasificados.size(), datos.cupo, datos.caidos.size(), pez[0], pez[1]));
             }
+    }
+
+    /** Esquiando se suben bordes de un bloque sin trabarse. */
+    private static void escalon(ServerPlayer p, boolean esquia) {
+        var altura = p.getAttribute(Attributes.STEP_HEIGHT);
+        if (altura == null) return;
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(AvalanchaMod.ID, "esqui");
+        if (!esquia) altura.removeModifier(id);
+        else if (!altura.hasModifier(id))
+            altura.addTransientModifier(new AttributeModifier(id, 0.5, AttributeModifier.Operation.ADD_VALUE));
     }
 
     /** Quien va esquiando: todo el que sigue en carrera y aun no llego a la meta (abajo). */
