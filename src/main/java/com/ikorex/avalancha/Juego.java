@@ -180,7 +180,10 @@ public class Juego {
         Bolas.reiniciar();
         datos.numeros.clear();
         List<ServerPlayer> orden = new ArrayList<>(server.getPlayerList().getPlayers());
-        Collections.shuffle(orden); // los dorsales se reparten al azar
+        // el dorsal 1 es para quien tenga mas experiencia
+        orden.sort(Comparator.<ServerPlayer>comparingInt(p -> p.experienceLevel)
+                .thenComparingDouble(p -> p.experienceProgress).reversed()
+                .thenComparing(p -> p.getGameProfile().getName()));
         for (ServerPlayer p : orden) {
             if (p.isCreative() || p.isSpectator()) continue;
             alInicio(server, p);

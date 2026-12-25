@@ -6,6 +6,7 @@
   "description": "Evento: baja la montaña, despierta al Pingüino Dormilón y entra al refugio.",
   "license": "All-Rights-Reserved",
   "environment": "*",
+  "mixins": ["avalancha.mixins.json"],
   "entrypoints": {
     "main": ["com.ikorex.avalancha.AvalanchaMod"],
     "client": ["com.ikorex.avalancha.Cliente"]

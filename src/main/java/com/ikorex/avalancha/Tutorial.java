@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 /** Tutorial de la cuenta atras: las paginas pasan solas y se cierra al empezar. */
 final class Tutorial extends Screen {
     private static final String[][] PAGINAS = {
-            {"Baja la montaña", "Bajas esquiando: apunta con la mirada y frena con S. Esquiva las bolas de nieve gigantes y los obstáculos. ¡Si una te aplasta, puedes quedar eliminado!"},
+            {"Baja la montaña", "Esquías con A y D, aceleras con W y frenas con S. Esquiva las bolas de nieve gigantes y los obstáculos. ¡Si una te aplasta, puedes quedar eliminado!"},
             {"Busca 3 peces", "En las cuevas de hielo hay baldes con peces. Toma uno de 3 baldes distintos."},
             {"Despierta al pingüino", "Lleva los 3 peces al Pingüino Dormilón y entra al refugio antes de que se llene."}};
     private int reloj;

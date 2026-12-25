@@ -1,6 +1,8 @@
 package com.ikorex.avalancha;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -28,11 +30,17 @@ final class EsquisCapa extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
                         x - 0.07F, 1.45F, -0.85F + i * 0.19F, 0.14F, 0.05F, 0.19F);
             caja(pila, buffer, luz, Blocks.RED_CONCRETE, x - 0.07F, 1.38F, -0.97F, 0.14F, 0.07F, 0.13F); // punta
         }
-        for (float x : new float[] {-0.45F, 0.45F}) {
-            for (int i = 0; i < 6; i++) // baston
+        // bastones: nacen en cada mano y cuelgan inclinados hacia atras
+        for (ModelPart brazo : new ModelPart[] {getParentModel().rightArm, getParentModel().leftArm}) {
+            pila.pushPose();
+            brazo.translateAndRotate(pila);
+            pila.translate(brazo == getParentModel().rightArm ? -0.06F : 0.06F, 0.58F, 0F);
+            pila.mulPose(Axis.XP.rotation(-brazo.xRot + 0.55F));
+            for (int i = 0; i < 6; i++)
                 caja(pila, buffer, luz, i % 2 == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE,
-                        x - 0.025F, 0.66F + i * 0.13F, -0.1F, 0.05F, 0.13F, 0.05F);
-            caja(pila, buffer, luz, Blocks.GRAY_CONCRETE, x - 0.07F, 1.38F, -0.145F, 0.14F, 0.04F, 0.14F);
+                        -0.025F, -0.06F + i * 0.13F, -0.025F, 0.05F, 0.13F, 0.05F);
+            caja(pila, buffer, luz, Blocks.GRAY_CONCRETE, -0.07F, 0.66F, -0.07F, 0.14F, 0.04F, 0.14F);
+            pila.popPose();
         }
     }
 

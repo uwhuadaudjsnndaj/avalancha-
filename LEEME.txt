@@ -51,3 +51,6 @@ baldes con peces, textos revisados y ronquido más fuerte. Los puntos se guardan
 v1.7.0: esquí obligatorio desde el inicio hasta la meta (/avalancha final), dorsales en la espalda y en pantalla,
 números de caramelo en la cuenta regresiva y, al terminar, los no clasificados caen uno por uno mientras todos miran,
 con voz "Jugador N, eliminado" (hasta el 200). Voz generada con Piper (carlfm, dominio público).
+
+v1.8.0: manejo nuevo (A/D giran, W acelera, S frena hasta parar, espacio salta), postura de esquí animada
+y dorsales por experiencia: el 1 es quien tiene más niveles.
