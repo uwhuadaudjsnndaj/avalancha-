@@ -182,10 +182,13 @@ public class Juego {
         Bolas.reiniciar();
         datos.numeros.clear();
         List<ServerPlayer> orden = new ArrayList<>(server.getPlayerList().getPlayers());
-        // el dorsal 1 es para quien tenga mas experiencia
-        orden.sort(Comparator.<ServerPlayer>comparingInt(p -> p.experienceLevel)
-                .thenComparingDouble(p -> p.experienceProgress).reversed()
-                .thenComparing(p -> p.getGameProfile().getName()));
+        // tu numero es tu nivel de experiencia: primero se reservan los niveles sin repetir,
+        // para que un repetido no le quite el numero a otro
+        orden.sort(Comparator.comparing(p -> p.getGameProfile().getName()));
+        for (ServerPlayer p : orden)
+            if (!p.isCreative() && !p.isSpectator() && p.experienceLevel > 0
+                    && !datos.numeros.containsValue(p.experienceLevel))
+                datos.numeros.put(p.getStringUUID(), p.experienceLevel);
         for (ServerPlayer p : orden) {
             if (p.isCreative() || p.isSpectator()) continue;
             alInicio(server, p);
@@ -208,10 +211,14 @@ public class Juego {
         dorsal(p);
     }
 
-    /** Numero del jugador; si no tiene, recibe el siguiente libre. */
+    /** Numero del jugador: su nivel de experiencia. Si esta repetido o es 0, el siguiente libre. */
     static int dorsal(ServerPlayer p) {
-        return datos.numeros.computeIfAbsent(p.getStringUUID(),
-                k -> datos.numeros.values().stream().mapToInt(Integer::intValue).max().orElse(0) + 1);
+        Integer ya = datos.numeros.get(p.getStringUUID());
+        if (ya != null) return ya;
+        int n = Math.max(1, p.experienceLevel);
+        while (datos.numeros.containsValue(n)) n++;
+        datos.numeros.put(p.getStringUUID(), n);
+        return n;
     }
 
     public static boolean protegido(ServerPlayer p) {

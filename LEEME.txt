@@ -53,7 +53,9 @@ números de caramelo en la cuenta regresiva y, al terminar, los no clasificados 
 con voz "Jugador N, eliminado" (hasta el 200). Voz generada con Piper (carlfm, dominio público).
 
 v1.8.0: manejo nuevo (A/D giran, W acelera, S frena hasta parar, espacio salta), postura de esquí animada
-y dorsales por experiencia: el 1 es quien tiene más niveles.
+y dorsales por experiencia.
 
 v1.9.0: salto de esquí propio (un toque, un salto), pegado a la pista en los escalones, pose en el aire,
 bordes de un bloque sin trabarse y voz de eliminados más grave.
+
+v1.9.1: el número de cada jugador es su nivel de experiencia al iniciar.
