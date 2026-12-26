@@ -34,7 +34,7 @@ public class AvalanchaMod implements ModInitializer {
 
     public static final EntityType<Pinguino> PINGUINO = EntityType.Builder
             .<Pinguino>of(Pinguino::new, MobCategory.MISC)
-            .sized(1.2f, 1.6f).clientTrackingRange(10).build("pinguino");
+            .sized(3.6f, 4.8f).clientTrackingRange(10).build("pinguino");
 
     public static final EntityType<BolaNieve> BOLA = EntityType.Builder
             .<BolaNieve>of(BolaNieve::new, MobCategory.MISC)

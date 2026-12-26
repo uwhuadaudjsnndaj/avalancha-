@@ -24,11 +24,11 @@ public class PinguinoRender extends EntityRenderer<Pinguino> {
             ResourceLocation.fromNamespaceAndPath(AvalanchaMod.ID, "textures/entity/pinguino.png");
     private final float[][] despierto = leer("despierto");
     private final float[][] dormido = leer("dormido");
-    private static final float ESCALA = 1.2f;
+    private static final float ESCALA = 3.6f;
 
     public PinguinoRender(EntityRendererProvider.Context ctx) {
         super(ctx);
-        shadowRadius = 0.6f;
+        shadowRadius = 1.8f;
     }
 
     private static float[][] leer(String nombre) {
@@ -50,7 +50,7 @@ public class PinguinoRender extends EntityRenderer<Pinguino> {
         pose.mulPose(Axis.YP.rotationDegrees(180f - e.getYRot()));
 
         Anim an = Anim.de(arriba, t, desde);
-        pose.translate(0, an.salto, 0);
+        pose.translate(0, an.salto * ESCALA / 1.2f, 0);
         pose.mulPose(Axis.YP.rotationDegrees(an.giro));
         pose.mulPose(Axis.ZP.rotationDegrees(an.balanceo));
         pose.scale(ESCALA * an.ancho, ESCALA * an.alto, ESCALA * an.ancho);
@@ -107,9 +107,9 @@ public class PinguinoRender extends EntityRenderer<Pinguino> {
         for (int i = 0; i < 3; i++) {
             float f = (t / 60f + i / 3f) % 1f;
             pose.pushPose();
-            pose.translate(Math.sin(f * 6) * 0.2, 1.1 + f * 1.2, 0);
+            pose.translate(Math.sin(f * 6) * 0.6, 3.3 + f * 3.6, 0);
             pose.mulPose(entityRenderDispatcher.cameraOrientation());
-            float tam = 0.02f + 0.025f * f;
+            float tam = 0.06f + 0.075f * f;
             pose.scale(tam, -tam, tam);
             int alfa = 40 + (int) (215 * (1f - f));
             getFont().drawInBatch("Z", -3, 0, (alfa << 24) | 0xBFE9FF, false, pose.last().pose(),

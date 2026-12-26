@@ -35,8 +35,8 @@ public class Pinguino extends Entity {
         entityData.set(DESPIERTO, true);
         despiertoTicks = 140;
         if (level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.8, getZ(), 25, 0.4, 0.5, 0.4, 0.05);
-            sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2, getZ(), 6, 0.4, 0.2, 0.4, 0);
+            sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 2.4, getZ(), 75, 1.2, 1.5, 1.2, 0.05);
+            sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 6, getZ(), 10, 1.2, 0.4, 1.2, 0);
             playSound(SoundEvents.PARROT_AMBIENT, 1.5f, 0.7f);
         }
     }
@@ -47,7 +47,7 @@ public class Pinguino extends Entity {
         if (!(level() instanceof ServerLevel sl)) return;
         if (despiertoTicks > 0 && --despiertoTicks == 0) entityData.set(DESPIERTO, false);
         if (!despierto() && tickCount % 25 == 0)
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.4, getZ(), 4, 0.2, 0.3, 0.2, 0.01);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 4.2, getZ(), 8, 0.6, 0.9, 0.6, 0.01);
         if (!despierto() && tickCount % 80 == 0) {
             // el volumen topa en 1: se suma una segunda capa idéntica para que suene más fuerte
             var ronquido = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.FOX_SLEEP);
