@@ -59,6 +59,7 @@ public class Juego {
         public Set<String> eliminados = new HashSet<>();  // en espectador hasta la próxima ronda
         public Set<String> dentro = new HashSet<>();      // ya enviados al inicio
         public Set<String> despertaron = new HashSet<>();
+        public Set<String> bajaron = new HashSet<>();     // ya llegaron abajo: sin esquis
         public LinkedHashSet<String> caidos = new LinkedHashSet<>(); // eliminados en esta ronda
         public Map<String, String> nombres = new HashMap<>();
         public Map<String, Integer> numeros = new HashMap<>(); // dorsal de cada jugador
@@ -79,6 +80,7 @@ public class Juego {
     private static final Map<UUID, Integer> entrando = new HashMap<>();
     private static final Set<UUID> revivir = new HashSet<>(); // ven la animacion y vuelven a la cima
     private static int tablaEn;
+    private static List<Integer> esquiadores = new ArrayList<>();
 
     public static void cargar(MinecraftServer server) {
         archivo = server.getWorldPath(LevelResource.ROOT).resolve("avalancha.json");
@@ -207,6 +209,7 @@ public class Juego {
         p.setDeltaMovement(Vec3.ZERO);
         p.resetFallDistance();
         datos.dentro.add(p.getStringUUID());
+        datos.bajaron.remove(p.getStringUUID()); // arriba se vuelven a poner los esquis
         datos.nombres.put(p.getStringUUID(), p.getGameProfile().getName());
         dorsal(p);
     }
@@ -234,6 +237,8 @@ public class Juego {
         datos.enCuenta = false;
         cuenta = 0;
         BARRA.removeAllPlayers();
+        esquiadores = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) enviar(p, Red.ESQUI, List.of(0));
         for (ServerLevel l : server.getAllLevels())
             for (BolaNieve b : l.getEntities(AvalanchaMod.BOLA, e -> true)) b.discard();
         guardar();
@@ -243,6 +248,7 @@ public class Juego {
         datos.dentro.clear();
         datos.peces.clear();
         datos.despertaron.clear();
+        datos.bajaron.clear();
         datos.clasificados.clear();
         guardar();
     }
@@ -272,7 +278,7 @@ public class Juego {
         if (tablaEn > 0 && --tablaEn == 0) mostrarTabla(server);
         if (reloj % 10 == 0) guiaStaff(server);
         reloj++;
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) escalon(p, participa(p));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) escalon(p, participa(p) && !datos.bajaron.contains(p.getStringUUID()));
         if (!datos.activo) return;
         List<ServerPlayer> todos = server.getPlayerList().getPlayers();
         for (ServerPlayer p : todos) // eliminados de una ronda anterior que vuelven
@@ -315,7 +321,7 @@ public class Juego {
         }
 
         Bolas.tick(server);
-        if (reloj % 10 == 0) enviarEsqui(server, todos);
+        enviarEsqui(todos);
 
         ambiente(server, todos);
         for (ServerPlayer p : todos) revisarRefugio(p);
@@ -340,22 +346,33 @@ public class Juego {
             altura.addTransientModifier(new AttributeModifier(id, 0.5, AttributeModifier.Operation.ADD_VALUE));
     }
 
-    /** Quien va esquiando: todo el que sigue en carrera y aun no llego a la meta (abajo). */
-    private static void enviarEsqui(MinecraftServer server, List<ServerPlayer> todos) {
-        double dx = datos.fin.x - datos.inicio.x, dz = datos.fin.z - datos.inicio.z;
-        double largo = Math.max(1, dx * dx + dz * dz);
-        int pendiente = (int) Math.round(Math.toDegrees(Math.atan2(-dx, dz)));
-        List<Integer> esquiando = new ArrayList<>();
+    /** Esquia todo el que sigue en carrera hasta que llega junto a la meta (abajo) o al refugio. */
+    private static void enviarEsqui(List<ServerPlayer> todos) {
+        List<Integer> ahora = new ArrayList<>();
         for (ServerPlayer p : todos) {
-            if (!participa(p) || !p.level().dimension().location().toString().equals(datos.fin.mundo)) continue;
-            double avance = ((p.getX() - datos.inicio.x) * dx + (p.getZ() - datos.inicio.z) * dz) / largo;
-            if (avance < 0.98) esquiando.add(p.getId());
+            String id = p.getStringUUID();
+            if (!participa(p) || datos.bajaron.contains(id)) continue;
+            if (cerca(p, datos.fin, 10) || cerca(p, datos.refugio, datos.radio + 5)) {
+                datos.bajaron.add(id);
+                p.displayClientMessage(Component.literal("§b¡Llegaste abajo! §fTe quitaste los esquís"), true);
+                guardar();
+                continue;
+            }
+            ahora.add(p.getId());
         }
+        // se avisa apenas cambia algo, y cada medio segundo por si se perdio
+        if (ahora.equals(esquiadores) && reloj % 10 != 0) return;
+        esquiadores = ahora;
         for (ServerPlayer p : todos) {
-            List<Integer> n = new ArrayList<>(List.of(pendiente, esquiando.contains(p.getId()) ? 1 : 0));
-            n.addAll(esquiando);
+            List<Integer> n = new ArrayList<>(List.of(ahora.contains(p.getId()) ? 1 : 0));
+            n.addAll(ahora);
             enviar(p, Red.ESQUI, n);
         }
+    }
+
+    private static boolean cerca(ServerPlayer p, Punto q, double radio) {
+        if (q == null || !p.level().dimension().location().toString().equals(q.mundo)) return false;
+        return Math.hypot(p.getX() - q.x, p.getZ() - q.z) <= radio && Math.abs(p.getY() - q.y) <= 6;
     }
 
     /** Manda a todos los pares {id de entidad, dorsal}; el primer dato es el propio. */
