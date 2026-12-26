@@ -5,24 +5,19 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
-/** Bola de nieve redonda, con bultos, trozos de hielo y piedras, que va rodando. */
+/** Bola de nieve redonda, con textura de nieve apelmazada, que va rodando. */
 public class BolaRender extends EntityRenderer<BolaNieve> {
-    private static final ResourceLocation NIEVE = ResourceLocation.withDefaultNamespace("textures/block/snow.png");
-    private static final int ANILLOS = 14, GAJOS = 20;
+    private static final ResourceLocation NIEVE = ResourceLocation.fromNamespaceAndPath("avalancha", "textures/entity/bola_nieve.png");
+    private static final int ANILLOS = 20, GAJOS = 32;
     private static final float RADIO = 1.3f;
-    private final BlockRenderDispatcher bloques;
 
     public BolaRender(EntityRendererProvider.Context ctx) {
         super(ctx);
-        bloques = ctx.getBlockRenderDispatcher();
         shadowRadius = 1.3f;
     }
 
@@ -40,35 +35,25 @@ public class BolaRender extends EntityRenderer<BolaNieve> {
         pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(t * 14f));
 
-        VertexConsumer v = buffers.getBuffer(RenderType.entitySolid(NIEVE));
-        PoseStack.Pose p = pose.last();
-        for (int i = 0; i < ANILLOS; i++)
-            for (int j = 0; j < GAJOS; j++) {
-                punto(v, p, i, j, 0, 0, luz);
-                punto(v, p, i + 1, j, 0, 1, luz);
-                punto(v, p, i + 1, j + 1, 1, 1, luz);
-                punto(v, p, i, j + 1, 1, 0, luz);
-            }
-
-        // trozos incrustados que dejan ver el giro
-        for (int i = 0; i < 16; i++) {
-            double y = 1 - 2 * (i + 0.5) / 16, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-            Block bloque = i % 4 == 0 ? Blocks.STONE : i % 2 == 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK;
-            float lado = 0.22f + (i % 3) * 0.08f;
-            pose.pushPose();
-            pose.translate(Math.cos(a) * r * RADIO, y * RADIO, Math.sin(a) * r * RADIO);
-            pose.mulPose(Axis.YP.rotationDegrees(i * 37));
-            pose.mulPose(Axis.ZP.rotationDegrees(i * 53));
-            pose.scale(lado, lado, lado);
-            pose.translate(-0.5f, -0.5f, -0.5f);
-            bloques.renderSingleBlock(bloque.defaultBlockState(), pose, buffers, luz, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
-        }
+        esfera(pose, buffers, luz, RADIO);
         pose.popPose();
         super.render(e, yaw, parcial, pose, buffers, luz);
     }
 
-    private void punto(VertexConsumer v, PoseStack.Pose p, int i, int j, float u, float w, int luz) {
+    /** Esfera con bultos y la textura de nieve envuelta una sola vez. La usan las dos bolas gigantes. */
+    static void esfera(PoseStack pose, MultiBufferSource buffers, int luz, float radio) {
+        VertexConsumer v = buffers.getBuffer(RenderType.entitySolid(NIEVE));
+        PoseStack.Pose p = pose.last();
+        for (int i = 0; i < ANILLOS; i++)
+            for (int j = 0; j < GAJOS; j++) {
+                punto(v, p, i, j, radio, luz);
+                punto(v, p, i + 1, j, radio, luz);
+                punto(v, p, i + 1, j + 1, radio, luz);
+                punto(v, p, i, j + 1, radio, luz);
+            }
+    }
+
+    private static void punto(VertexConsumer v, PoseStack.Pose p, int i, int j, float radio, int luz) {
         double lat = Math.PI * i / ANILLOS - Math.PI / 2, lon = 2 * Math.PI * (j % GAJOS) / GAJOS;
         float nx = (float) (Math.cos(lat) * Math.cos(lon));
         float ny = (float) Math.sin(lat);
@@ -76,11 +61,10 @@ public class BolaRender extends EntityRenderer<BolaNieve> {
         // bultos: el mismo vertice siempre tiene el mismo radio, para que no queden huecos
         boolean polo = i == 0 || i == ANILLOS;
         int ruido = polo ? 0 : Math.floorMod(i * 73 + (j % GAJOS) * 151, 11);
-        float r = RADIO * (0.95f + ruido * 0.01f);
-        int tono = 215 + ruido * 4;
+        float r = radio * (0.96f + ruido * 0.008f);
         v.addVertex(p, nx * r, ny * r, nz * r)
-                .setColor(tono, tono + 3 > 255 ? 255 : tono + 3, 255, 255)
-                .setUv(u, w)
+                .setColor(255, 255, 255, 255)
+                .setUv((float) j / GAJOS, (float) i / ANILLOS)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(luz)
                 .setNormal(p, nx, ny, nz);

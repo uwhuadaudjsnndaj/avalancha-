@@ -63,14 +63,12 @@ public class HieloRender extends EntityRenderer<Hielo> {
                     cubo(pose, buffers, 0xF000F0, Blocks.RED_CONCRETE, (float) Math.cos(a) * rad, 0.04f,
                             (float) Math.sin(a) * rad, 0.2f, 0.06f, 0.2f, 0, 0);
                 }
-                for (int x = -2; x <= 2; x++)
-                    for (int yy = -2; yy <= 2; yy++)
-                        for (int z = -2; z <= 2; z++) {
-                            int d = x * x + yy * yy + z * z;
-                            if (d > 6 || d < 3) continue;
-                            cubo(pose, buffers, luz, Blocks.SNOW_BLOCK, x * 0.38f, y + yy * 0.38f, z * 0.38f,
-                                    0.4f, 0.4f, 0.4f, 0, 0);
-                        }
+                pose.pushPose();
+                pose.translate(0, y, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(t * 6));
+                pose.mulPose(Axis.XP.rotationDegrees(t * 11));
+                BolaRender.esfera(pose, buffers, luz, 0.95f);
+                pose.popPose();
             }
         } else {
             float d = t - imp;
